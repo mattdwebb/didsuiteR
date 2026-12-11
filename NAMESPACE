@@ -4,4 +4,5 @@ export(assignment_set)
 export(export_results)
 S3method(print,didsuite_result)
 importFrom(stats,setNames)
+importFrom(stats,weighted.mean)
 
