@@ -1,16 +1,17 @@
 Package: didsuiteR
 Title: Native Difference-in-Differences Comparison Harness
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("Matthew D.", "Webb", email="matt.webb@carleton.ca", role=c("aut","cre"))
 Description: Runs independently installed R difference-in-differences estimators
     through an explicit comparison contract. Provides treatment validation,
     shared assignments, complete physical delete-cluster jackknives, randomization
-    inference and isolated per-method failures. Development software with
-    documented unsupported combinations, not a universal certification.
+    inference and isolated per-method failures. Includes named specifications,
+    confidence intervals, publication tables, diagnostics, and pointwise
+    event-study output for supported dynamic estimators.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports: stats, utils, digest, jsonlite
+Imports: stats, utils, digest, jsonlite, graphics, grDevices
 Suggests: fastrcsdid, fasttwfeR, fastdid2sR, fastbjsR, fastflexR,
     faststackedR, fastlpdidR, suiteundidR, suitedidintR
 

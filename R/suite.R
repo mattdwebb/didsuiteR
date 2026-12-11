@@ -21,15 +21,28 @@
   policy <- if (is.null(observed$jackknife_support)) "changing" else observed$jackknife_support
   .require(policy %in% c("fixed","changing"),"Invalid jackknife support policy","UNSUPPORTED")
   support_changed <- setNames(rep(FALSE,G),ids)
+  support_details <- vector("list",G)
   failures <- setNames(character(G), ids)
   for (i in seq_along(ids)) {
     pp <- p; pp$data <- p$data[as.character(p$data[[p$cluster]])!=ids[i],,drop=FALSE]
     pp$cluster_deletion <- TRUE
     cohort_changed <- !setequal(unique(pp$data$.didsuite_g),unique(p$data$.didsuite_g))
+    support_changed[i] <- cohort_changed
+    before_keys <- .support_keys(observed$support)
+    removed_cohorts <- setdiff(unique(p$data$.didsuite_g[p$data$.didsuite_g>0]),unique(pp$data$.didsuite_g))
     refit <- .attempt({
       if (policy=="fixed") .require(!cohort_changed,
         paste("Deletion removes required cohort:",ids[i]),"IDENTIFICATION_FAILURE")
       f <- adapter(pp,options,FALSE)
+      after_keys <- .support_keys(f$support)
+      support_details[[i]] <- data.frame(cluster=ids[i],cohorts_removed=paste(sort(removed_cohorts),collapse=","),
+        n_full_terms=if(is.null(before_keys))NA_integer_ else length(before_keys),
+        n_deleted_terms=if(is.null(after_keys))NA_integer_ else length(after_keys),
+        terms_removed=if(is.null(before_keys)||is.null(after_keys))NA_integer_ else length(setdiff(before_keys,after_keys)),
+        terms_added=if(is.null(before_keys)||is.null(after_keys))NA_integer_ else length(setdiff(after_keys,before_keys)),
+        support_detail=if(is.null(before_keys)||is.null(after_keys))"backend does not expose keyed support" else
+          paste0("removed: ",paste(setdiff(before_keys,after_keys),collapse="; "),"; added: ",paste(setdiff(after_keys,before_keys),collapse="; ")),
+        status="PASS",reason="",stringsAsFactors=FALSE)
       support_changed[i] <- cohort_changed ||
         (!is.null(observed$support) && !identical(f$support,observed$support))
       if (policy=="fixed" && !is.null(observed$support)) .require(identical(f$support,observed$support),
@@ -38,16 +51,30 @@
       f$estimate
     })
     if (refit$status=="PASS") values[i] <- refit$value else failures[i] <- paste(ids[i], refit$reason)
+    if(is.null(support_details[[i]])) support_details[[i]] <- data.frame(cluster=ids[i],
+      cohorts_removed=paste(sort(removed_cohorts),collapse=","),n_full_terms=if(is.null(before_keys))NA_integer_ else length(before_keys),
+      n_deleted_terms=NA_integer_,terms_removed=NA_integer_,terms_added=NA_integer_,
+      support_detail="deletion unavailable",status=refit$status,reason=refit$reason,stringsAsFactors=FALSE)
+    support_details[[i]]$support_changed <- support_changed[i]
+    support_details[[i]]$estimate <- values[i]
+    if(refit$status!="PASS") {
+      support_details[[i]]$status <- refit$status
+      support_details[[i]]$reason <- refit$reason
+    }
   }
+  support_details <- do.call(rbind,support_details)
   if (any(!is.finite(values))) return(list(status="IDENTIFICATION_FAILURE", failures=failures,
-    deletions=values, df=G-1L, support_policy=policy, support_changed=support_changed, stat=NA_real_))
+    deletions=values, df=G-1L, support_policy=policy, support_changed=support_changed,
+    support_details=support_details,stat=NA_real_))
   se <- sqrt((G-1)/G*sum((values-mean(values))^2))
   tolerance <- 64*.Machine$double.eps*max(1,abs(observed$estimate),abs(values))
-  .require(is.finite(se) && se>tolerance,"Zero jackknife variance","IDENTIFICATION_FAILURE")
+  if(!is.finite(se) || se<=tolerance) return(list(status="IDENTIFICATION_FAILURE",
+    failures="Zero jackknife variance",deletions=values,df=G-1L,support_policy=policy,
+    support_changed=support_changed,support_details=support_details,se=NA_real_,stat=NA_real_))
   stat <- (observed$estimate-null)/se
   list(se=se,stat=stat,df=G-1,p=2*stats::pt(-abs(stat),G-1),
        deletions=values,centering="mean deletion estimate",
-       support_policy=policy,support_changed=support_changed)
+       support_policy=policy,support_changed=support_changed,support_details=support_details)
 }
 .ri <- function(method,adapter,p,options,draws,observed) {
   statistic <- function(pp) {
@@ -92,23 +119,34 @@
       runtime_setup=0,runtime_point=0,runtime_native=0,runtime_jk=0,runtime_ri=0,
       runtime_total=0,status="UNSUPPORTED",failure_reason=""))
 }
+.estimator_names <- function(x) {
+  x[x=="dch"] <- "cdh"
+  x
+}
+
 did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treatment=NULL,
                       assignment_unit=cluster,unit=NULL,covariates=character(),weights=NULL,
                       data_mode="auto",inference="standard",assignments=NULL,reps=999L,seed=0L,
                       exact=FALSE,null=0,target_mode="native",sample_mode="native",
                       event_window=NULL,control_group="native",estimator_options=list(),
-                      adapters=list()) {
+                      adapters=list(),specifications=NULL,level=.95,event_study=FALSE) {
+  .require(is.numeric(level) && length(level)==1L && is.finite(level) && level>0 && level<1,
+    "level must be a confidence probability strictly between zero and one")
+  if (!is.null(specifications)) return(.run_specifications(as.list(environment())))
   start <- proc.time()[[3L]]
   target_mode <- match.arg(target_mode,c("native","harmonized"))
   sample_mode <- match.arg(sample_mode,c("native","common"))
   .require(length(null)==1 && is.finite(null),"Finite scalar null required")
   .require(is.list(estimator_options) && is.list(adapters),"Options and adapters must be lists")
+  names(estimator_options) <- .estimator_names(names(estimator_options))
+  names(adapters) <- .estimator_names(names(adapters))
   for (config in list(estimator_options,adapters)) .require(!length(config) ||
     (!is.null(names(config)) && all(nzchar(names(config))) && !anyDuplicated(names(config))),
     "Estimator options and adapters must have unique names")
   methods <- .methods(inference)
   catalog <- discover_estimators()
   if (identical(estimators,"all")) estimators <- catalog$estimator
+  estimators <- .estimator_names(estimators)
   .require(length(estimators)>0 && !anyDuplicated(estimators) &&
              all(estimators %in% catalog$estimator),"Unknown or duplicate estimator selection")
   .require(all(names(estimator_options) %in% estimators) && all(names(adapters) %in% estimators),
@@ -142,7 +180,10 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
     detail <- list(point=point,methods=list())
     if (point$status=="PASS") {
       f <- point$value
-      if (!is.null(f$att_st)) {
+      if (!is.null(f$regression_cells)) {
+        row$cells_used <- nrow(f$regression_cells)
+        row$min_controls <- row$max_controls <- sum(p$cohorts==0)
+      } else if (!is.null(f$att_st)) {
         row$cells_used <- nrow(f$att_st)
         row$min_controls <- min(f$att_st$control_count)
         row$max_controls <- max(f$att_st$control_count)
@@ -209,23 +250,34 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
     rows[[id]] <- as.data.frame(row,stringsAsFactors=FALSE)
     details[[id]] <- detail
   }
-  structure(list(summary=do.call(rbind,rows),details=details,event_study=event_rows,
+  answer <- structure(list(summary=do.call(rbind,rows),details=details,event_study=event_rows,
     assignments=if (!is.null(draws) && draws$status=="PASS") draws$value else NULL,
     assignment_status=draws,input=list(assignment_ids=p$ids,cohorts=p$cohorts,methods=methods),
     certification="LOCAL_HARNESS_TESTS_ONLY_NOT_NINE_ESTIMATOR_EXTERNAL_CERTIFICATION"),
     class="didsuite_result")
+  answer <- .diagnostic_result(.publication_result(answer,estimator_options,level),p,methods)
+  if(isTRUE(event_study)) answer <- .add_events(answer,prepared,estimator_options,adapters,level)
+  answer
 }
-print.didsuite_result <- function(x,...) {
-  print(x$summary[,c("estimator","estimate","native_p","jackknife_p","ri_beta_p",
-                      "ri_t_native_p","status","target_label")],row.names=FALSE,...)
+print.didsuite_result <- function(x,full=FALSE,...) {
+  fields <- c("model","estimator_variant","estimate","native_se","jackknife_se","status")
+  print(x$summary[,fields],row.names=FALSE,...)
+  if (full) for(i in seq_len(nrow(x$summary))) {
+    cat("\n",x$summary$model[i],": ",x$summary$target_label[i],"\n",sep="")
+    print(.publication_rows(x$summary[i,,drop=FALSE]),row.names=FALSE,...)
+  }
+  if (!is.null(x$sample_comparison) && any(!x$sample_comparison$same_analysis_as_first))
+    cat("Analysis samples differ across specifications; inspect $sample_comparison.\n")
   invisible(x)
 }
-export_results <- function(x,path,format=c("csv","json")) {
+export_results <- function(x,path,format=c("csv","json","latex","markdown"),replace=FALSE) {
   .require(inherits(x,"didsuite_result"),"Expected didsuite_result")
   format <- match.arg(format)
+  .require(replace || !file.exists(path),"Output exists; use replace=TRUE")
   if (format=="csv") utils::write.csv(x$summary,path,row.names=FALSE,na="")
-  else jsonlite::write_json(list(summary=x$summary,event_study=x$event_study),path,
+  else if(format=="json") jsonlite::write_json(list(summary=x$summary,event_study=x$event_study),path,
                             dataframe="rows",na="null",auto_unbox=TRUE,pretty=TRUE)
+  else writeLines(.publication_export(x,format),path,useBytes=TRUE)
   invisible(path)
 }
 

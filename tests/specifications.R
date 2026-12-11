@@ -1,0 +1,32 @@
+library(didsuiteR)
+d <- read.csv(file.path("fixtures","cdh","staggered.csv"))
+specs <- list(plain=list(estimator="cdh",covariates=character(),options=list(effects=2)),
+              adjusted=list(estimator="dch",covariates=c("x1","x2"),options=list(effects=2)))
+set.seed(2026); before <- .Random.seed
+f <- did_suite(d,"y","time","state",gvar="g",specifications=specs,inference="full",reps=9,seed=32)
+stopifnot(identical(before,.Random.seed),all(f$summary$status=="PASS"),
+    all(f$sample_comparison$ri_shared),identical(f$assignments$plain$matrix,f$assignments$adjusted$matrix))
+g <- did_suite(d,"y","time","state",gvar="g",specifications=rev(specs),inference="full",reps=9,seed=32)
+stopifnot(identical(f$assignments$plain$matrix,g$assignments$plain$matrix))
+d$x1[1] <- NA_real_
+h <- did_suite(d,"y","time","state",gvar="g",specifications=specs,inference="ri_beta",reps=9,seed=32)
+stopifnot(h$sample_comparison$rows_excluded[1]==0,h$sample_comparison$rows_excluded[2]==1,
+  !any(h$sample_comparison$ri_shared),!h$sample_comparison$same_analysis_as_first[2],
+  all(h$summary$status=="PASS"))
+bad <- tryCatch(did_suite(d,"y","time","state",gvar="g",covariates="x1",estimators="cdh"),error=identity)
+stopifnot(inherits(bad,"error"))
+bad <- tryCatch(did_suite(d,"y","time","state",gvar="g",specifications=specs,
+    inference="ri_beta",assignments=f$assignments$plain$matrix),error=identity)
+stopifnot(inherits(bad,"error"))
+cat("PASS named specifications, exact sample comparison, shared/independent deterministic RI\n")
+if(requireNamespace("fastrcsdid",quietly=TRUE)) {
+  d <- read.csv(file.path("fixtures","cdh","weighted.csv"))
+  a <- as.matrix(read.csv(file.path("fixtures","cdh","assignments.csv"),header=FALSE));colnames(a)<-NULL
+  models <- list(RA=list(estimator="csdid",options=list(method="reg")),
+    DRIPW=list(estimator="csdid",options=list(method="dripw")),CDH=list(estimator="cdh",options=list(effects=3)))
+  fit <- did_suite(d,"y","time","state",gvar="g",covariates=c("x1","x2"),
+    specifications=models,inference="full",assignments=list(RA=a,DRIPW=a,CDH=a))
+  stopifnot(all(fit$summary$status=="PASS"),all(fit$sample_comparison$same_analysis_as_first),
+    identical(fit$assignments$RA$matrix,fit$assignments$DRIPW$matrix),
+    all(fit$sample_comparison$ri_shared[1:2]),!fit$sample_comparison$ri_shared[3])
+}

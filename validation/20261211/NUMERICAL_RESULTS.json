@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-11",
+  "language": "r",
+  "suite_changes": "CDH native implementation",
+  "maximum_absolute_gaps": {
+    "estimate": 5.995204332975845e-15,
+    "native_se": 3.9968028886505635e-15,
+    "jackknife_se": 1.1102230246251565e-15
+  },
+  "execution": "Local native interpreter, including licensed Stata where applicable. GitHub CI is reported separately.",
+  "known_limits": "CDH binary absorbing scope; see CDH.md"
+}

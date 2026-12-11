@@ -7,3 +7,8 @@
 ^validation$
 ^estimator-lock\.json$
 ^CITATION\.cff$
+
+^CDH\.md$
+^tools$
+^upstream-pinned$
+^latest-upstream\.json$

@@ -1,0 +1,27 @@
+name: Pinned upstream numerical compatibility
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  pinned-upstream:
+    runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+      MKL_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+      - name: Install exact locked DID-INT backend and suite
+        env:
+          GITHUB_PAT: ${{ github.token }}
+        run: |
+          Rscript -e 'install.packages(c("digest","jsonlite","remotes"), repos="https://cloud.r-project.org"); p <- jsonlite::fromJSON("estimator-lock.json")$estimators; p <- p[p$package=="suitedidintR",]; remotes::install_github(p$repository,ref=p$commit,upgrade="never",dependencies=NA)'
+          R CMD INSTALL .
+      - name: Compare current numerical outputs with pinned official oracles
+        run: Rscript tools/upstream_compatibility.R upstream-pinned
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-upstream-numerical-diff
+          path: upstream-pinned
