@@ -1,8 +1,8 @@
 .catalog <- function() data.frame(
-  estimator=c("twfe","did2s","bjs","flex","csdid","undid","didint","stacked","lpdid"),
-  package=c("fasttwfeR","fastdid2sR","fastbjsR","fastflexR","fastrcsdid","suiteundidR","suitedidintR","faststackedR","fastlpdidR"),
-  entrypoint=c("fasttwfe","fastdid2s","fastbjs","fastflex","fast_csdid","suite_undid","suite_didint","fit","fit"),
-  native=c(TRUE,TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,TRUE),
+  estimator=c("twfe","did2s","bjs","flex","csdid","undid","didint","stacked","lpdid","cdh"),
+  package=c("fasttwfeR","fastdid2sR","fastbjsR","fastflexR","fastrcsdid","suiteundidR","suitedidintR","faststackedR","fastlpdidR","didsuiteR"),
+  entrypoint=c("fasttwfe","fastdid2s","fastbjs","fastflex","fast_csdid","suite_undid","suite_didint","fit","fit","did_suite"),
+  native=c(TRUE,TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,TRUE,TRUE),
   stringsAsFactors=FALSE)
 discover_estimators <- function() {
   x <- .catalog()
@@ -12,6 +12,8 @@ discover_estimators <- function() {
     if (requireNamespace(pkg,quietly=TRUE)) as.character(utils::packageVersion(pkg)) else NA_character_,
     character(1))
   x$feature_status <- ifelse(x$available,"ENTRYPOINT_AVAILABLE_NOT_CERTIFICATION","NOT_INSTALLED_OR_ENTRYPOINT_MISSING")
+  x$available[x$estimator=="cdh"] <- TRUE
+  x$feature_status[x$estimator=="cdh"] <- "BUILT_IN"
   x
 }
 .check_options <- function(options, allowed) {
@@ -21,6 +23,7 @@ discover_estimators <- function() {
   .require(all(names(options) %in% allowed), paste("Unsupported options:",paste(setdiff(names(options),allowed),collapse=",")), "UNSUPPORTED")
 }
 .adapter <- function(id) {
+  if(id=="cdh") return(.cdh_adapter)
   cat <- .catalog(); row <- cat[cat$estimator==id,,drop=FALSE]
   function(p,options,native=FALSE) {
     .require(requireNamespace(row$package,quietly=TRUE) &&

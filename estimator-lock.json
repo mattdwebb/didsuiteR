@@ -60,5 +60,8 @@
       "version": "0.1.0",
       "commit": "56e83a78dd9bf1e08a8063272b5289552f947a1e"
     }
+  ],
+  "built_in_estimators": [
+    "cdh"
   ]
 }

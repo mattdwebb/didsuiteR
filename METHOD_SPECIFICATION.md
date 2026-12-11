@@ -64,3 +64,7 @@ summary's status and failure reason, and the per-method objects in `details`.
 Record source commits and package versions together with the data definition,
 options and assignment object. The [README](README.md) contains an executable
 first comparison; [INFERENCE.md](INFERENCE.md) defines its uncertainty calculations.
+
+## CDH dynamic DiD
+
+The built-in `cdh` row implements the binary absorbing-treatment average total effect. [CDH.md](CDH.md) specifies its horizons, weights, covariate regression, native variance, changing-support jackknife, and pinned independent numerical validation. It is the tenth family; the nine external backend pins remain separate.

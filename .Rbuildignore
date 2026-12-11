@@ -7,3 +7,5 @@
 ^validation$
 ^estimator-lock\.json$
 ^CITATION\.cff$
+
+^CDH\.md$

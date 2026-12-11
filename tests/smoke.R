@@ -17,7 +17,7 @@ d$D <- as.integer(d$g>0 & d$time>=d$g)
 d$y <- s*.3+d$time*.2+.4*d$x+2*d$D+sin(s*d$time)*.3+cos(d$person+s)*.2
 d$unit <- paste(d$state,d$person,sep=":")
 run <- function(data=d,...) did_suite(data,"y","time","state",gvar="g",estimators="csdid",...)
-check("nine discovery rows",stopifnot(nrow(discover_estimators())==9))
+check("ten discovery rows",stopifnot(nrow(discover_estimators())==10))
 check("canonical installed",stopifnot(requireNamespace("fastrcsdid",quietly=TRUE)))
 for (method in c("none","reg","ipw","dr")) {
   cov <- if (method=="none") character() else "x"
@@ -110,7 +110,7 @@ check("method failure isolation",{
   ans<-did_suite(d,"y","time","state",gvar="g",estimators="twfe",inference="standard",adapters=list(twfe=native_fail))
   stopifnot(is.finite(ans$summary$jackknife_p),is.na(ans$summary$native_p))
 })
-check("all rows retained",stopifnot(nrow(did_suite(d,"y","time","state",gvar="g",inference="point")$summary)==9))
+check("all rows retained",stopifnot(nrow(did_suite(d,"y","time","state",gvar="g",inference="point")$summary)==10))
 check("CSV and JSON export",{
   paths<-c(tempfile(fileext=".csv"),tempfile(fileext=".json"))
   export_results(full,paths[1]);export_results(full,paths[2],"json")

@@ -32,9 +32,9 @@ export_results(x, path, format = c("csv", "json"))
 \item{reps, seed, exact}{Bounded alternative count, seed and exact enumeration switch.}
 \item{null}{Scalar null. RI currently requires zero.}
 \item{target_mode, sample_mode}{Native or explicitly unsupported alternatives; see README.}
-\item{event_window}{Two endpoints; supported natively for Stacked and LP-DiD.}
+\item{event_window}{Two endpoints; supported natively for Stacked, LP-DiD, and the CDH post window starting at zero.}
 \item{control_group}{Native by default. Unsupported alternate rules fail.}
-\item{estimator_options}{Named per-estimator lists; window and control overrides do not leak.}
+\item{estimator_options}{Named per-estimator lists; window and control overrides do not leak. For cdh, effects is a positive horizon count (default 1), control_group is not_yet or never, and jackknife_support is changing or fixed.}
 \item{adapters}{Optional named explicit adapter functions, primarily for contract tests.}
 \item{observed, units}{Observed cohort labels and unique unit labels.}
 \item{x}{Harness result.}
@@ -46,7 +46,14 @@ assignment_set returns validated draws, design and SHA256 hash. export_results
 invisibly returns the output path.}
 \details{Jackknife uses all physical cluster deletions with mean centering and
 t(G-1). RI recomputes each assigned denominator; invalid draws invalidate its
-p-value. Native controls and targets remain estimator specific.}
+p-value. Native controls and targets remain estimator specific.
+The built-in cdh estimator implements the binary absorbing-treatment average total
+effect of did_multiplegt_dyn. It requires equally spaced periods and a complete
+group-period grid. Covariates enter an untreated first-difference regression with
+period effects. Native analytic inference uses a normal reference. All nuisance
+regressions, comparison groups, and weights are re-estimated after reassignment or
+deletion. The default changing-support jackknife retains any estimable surviving
+aggregate; a missing required deletion invalidates the variance.}
 \examples{
 discover_estimators()
 assignment_set(c(1,1,0,0), letters[1:4], exact=TRUE)

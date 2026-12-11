@@ -81,6 +81,27 @@ available in your R library.
 | `didint` | `suitedidintR` from `suitedidintR` | Covariate standardization; no separate native analytic SE |
 | `stacked` | `faststackedR` | Explicit event window containing −1 |
 | `lpdid` | `fastlpdidR` | Genuine panel and explicit pooled window |
+| `cdh` | Built into `didsuiteR` | CDH dynamic DiD; binary absorbing treatment, complete group-period grid |
+
+### CDH dynamic DiD
+
+The built-in `cdh` estimator follows `did_multiplegt_dyn` for binary absorbing
+treatment. It needs no additional estimator installation:
+
+```r
+cdh <- did_suite(school_data, "test_score", "year", "school",
+                gvar = "first_treat", covariates = "baseline_score",
+                estimators = "cdh", inference = "standard",
+                estimator_options = list(cdh = list(effects = 2)))
+print(cdh)
+```
+
+`effects = 2` includes the adoption period and the following period; the
+default is one effect. The scalar is CDH's average total effect, weighted by
+treated group-period sample mass. Not-yet-treated controls are the default;
+set `control_group = "never"` in the CDH options for never-treated controls.
+The suite supports native analytic inference, complete cluster jackknives,
+coefficient RI, and native-studentized RI. [Definitions, limits, and validation](CDH.md).
 
 Repositories are under [mattdwebb](https://github.com/mattdwebb).
 The UN-DID adapter installs as `suiteundidR`, separately from the original CRAN `undidR` package. CSDID uses the canonical `fastrcsdid` package from the `R` subdirectory of `mattdwebb/fastcsdid`.
