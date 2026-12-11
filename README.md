@@ -145,8 +145,9 @@ randomization inference still needs a defensible reference assignment mechanism.
 Different estimators can weight cohorts and periods differently. A common input
 table does not ensure a common ATT under heterogeneous effects. The suite keeps
 those native targets and labels them; automatic common-sample intersections and
-general harmonized targets are not implemented. Missing required inputs are
-rejected rather than silently selecting a different sample for each estimator.
+general harmonized targets are not implemented. Legacy calls reject missing
+required inputs. The named-specification interface below explicitly selects
+complete required rows and reports every resulting sample difference.
 
 Use `?did_suite`, `?assignment_set`, and `?export_results` for the API. The
 [method specification](METHOD_SPECIFICATION.md), [inference guide](INFERENCE.md),
@@ -180,3 +181,82 @@ has a narrower public inference API, so its API checker rejects those option
 names; that restriction does not remove the suite's separately tested methods.
 See [jackknife support and identification](JACKKNIFE_SUPPORT.md) for surviving
 ATT aggregation, full-sample failures, overlap limits, and interface differences.
+
+## Compare named specifications
+
+Name each model so that different versions of one estimator remain distinct.
+For example, after installing Fast CSDID, compare regression adjustment and
+doubly robust inverse-probability weighting on the same school sample:
+
+```r
+models <- did_suite(school_data, "test_score", "year", "school",
+  gvar = "first_treat", data_mode = "rcs", inference = "full", reps = 99,
+  seed = 2026,
+  specifications = list(
+    RA = list(estimator = "csdid", covariates = "baseline_score",
+              options = list(method = "reg")),
+    DRIPW = list(estimator = "csdid", covariates = "baseline_score",
+                 options = list(method = "dripw"))))
+print(models)               # compact table
+print(models, full = TRUE)  # method-specific SEs, intervals and p-values
+models$sample_comparison
+didsuite_diagnostics(models)
+export_results(models, "models.tex", "latex")
+export_results(models, "models.md", "markdown")
+```
+
+Each model can also supply `sample`, a logical vector with one element per
+input row, and a weight-column name. The suite then retains complete required
+rows for that declared model. It records original row indices, counts and
+overlap in `models$input$analysis_rows` and `models$sample_comparison`; exclusions
+are not hidden. This describes the analysis input, not every backend's internal
+control eligibility, overlap restriction or aggregation support.
+
+Same-family models share RI draws when analysis rows and cluster/cohort/time
+histories match. This includes RA and DRIPW on the same input sample. Otherwise
+the suite records the difference and uses deterministic independent streams.
+The comparison does not force equal native ATT targets. For exact comparisons
+across languages, supply the same explicit assignment matrix; independently
+generated language-specific seeded streams need not be identical. Across
+different families or samples, provide a named list of assignment matrices,
+one per model. Every matrix is still checked against its model's design.
+
+Native confidence intervals use the estimator's normal or t reference.
+Standalone jackknife intervals use t(G-1) and all G deletion estimates. The
+default level is 95%; set `level = .90` for 90%. RI output consists of p-values,
+not inverted confidence sets. Unavailable entries remain `N/A`. LaTeX export
+uses `booktabs` and `longtable`; overwrite requires `replace = TRUE`.
+
+## Diagnostics and event studies
+
+`didsuite_diagnostics()` returns sample counts, method statuses and every
+attempted deletion. Detailed codes are `0 PASS`, `1 NOT_REQUESTED`,
+`2 NATIVE_UNAVAILABLE`, `3 UNSUPPORTED`, `4 IDENTIFICATION_FAILURE`, and
+`5 NUMERICAL_FAILURE`. The existing overall PASS/PARTIAL statuses remain.
+Known absent native variance formulas differ from numerical failures. Deletion
+records identify disappearing cohorts and changed keyed aggregate terms where
+the backend exposes them. An estimable surviving ATT is retained even when
+its weights change; any undefined required deletion invalidates the jackknife.
+
+For genuine supported dynamics, request `event_study = TRUE` with CDH,
+stacked DiD or LP-DiD and the relevant horizon options. For example:
+
+```r
+dynamic <- did_suite(school_data, "test_score", "year", "school",
+  gvar = "first_treat", estimators = "cdh", event_study = TRUE,
+  estimator_options = list(cdh = list(effects = 2)))
+dynamic$events
+plot_events(dynamic, ci_method = "jackknife", file = "cdh_events.pdf")
+```
+
+The event table retains native and jackknife SEs, degrees of freedom, pointwise
+intervals, and contributing treated-cluster counts. The full deletion matrix
+is saved in `$event_deletions`. Reference period -1 is marked when present;
+the LP-DiD reference count is unavailable because it has no independently
+estimated coefficient. A missing required deletion leaves that horizon's
+jackknife interval unavailable. Other adapters return an explicit unsupported
+event status; scalar estimates are never relabeled as dynamic effects.
+
+See [release notes](RELEASE_NOTES.md) for the DID-INT common-adoption numerical
+change and [upstream checks](docs/UPSTREAM_COMPATIBILITY.md) for the pinned
+blocking numerical gate and nonblocking latest-CDH numerical/source-drift monitor.
