@@ -142,7 +142,10 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
     detail <- list(point=point,methods=list())
     if (point$status=="PASS") {
       f <- point$value
-      if (!is.null(f$att_st)) {
+      if (!is.null(f$regression_cells)) {
+        row$cells_used <- nrow(f$regression_cells)
+        row$min_controls <- row$max_controls <- sum(p$cohorts==0)
+      } else if (!is.null(f$att_st)) {
         row$cells_used <- nrow(f$att_st)
         row$min_controls <- min(f$att_st$control_count)
         row$max_controls <- max(f$att_st$control_count)

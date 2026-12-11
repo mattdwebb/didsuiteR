@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "Pinned commits in the live private replacement repositories; canonical public Fast CSDID v1.0.1",
+  "status": "Pinned public repository commits; canonical Fast CSDID v1.0.1; CDH built into the suite",
   "estimators": [
     {
       "repository": "mattdwebb/fasttwfeR",
@@ -46,7 +46,7 @@
       "repository": "mattdwebb/suitedidintR",
       "package": "suitedidintR",
       "version": "0.1.0",
-      "commit": "7447642bb4db097e17d2002b27bbde1f2bd16ee8"
+      "commit": "be483de65946845549090ddd5b38d555e128a4a1"
     },
     {
       "repository": "mattdwebb/faststackedR",

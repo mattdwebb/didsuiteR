@@ -113,6 +113,7 @@ discover_estimators <- function() {
       args <- c(list(data=p$data,outcome=p$outcome,time=p$time,cluster=p$cluster,gvar=".didsuite_g",
         covariates=p$covariates,weights=p$weights,unit=p$unit,data_mode=p$mode,
         control_group=if (p$control_group=="native") "never" else p$control_group,inference="point"),options)
+      if(id=="didint") args$adoption <- if(length(unique(p$cohorts[p$cohorts>0]))==1L) "common" else "staggered"
       fit <- do.call(fun,args)
     } else if (id=="stacked") {
       .check_options(options,character())
