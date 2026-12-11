@@ -12,3 +12,6 @@ stopifnot(nrow(example_result) == nrow(expected),
           max(abs(as.matrix(example_result[numeric_columns]) - as.matrix(expected[numeric_columns]))) < 2e-6)
 stopifnot(all(example_result$status == "PASS"))
 }
+
+# The built-in CDH example also runs when optional backends are unavailable.
+source(system.file("examples", "cdh.R", package="didsuiteR"))

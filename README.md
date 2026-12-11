@@ -96,6 +96,11 @@ cdh <- did_suite(school_data, "test_score", "year", "school",
 print(cdh)
 ```
 
+`dch` is an accepted alias in both `estimators` and `estimator_options`.
+Results use the canonical name `cdh`, and `estimators="all"` includes it once.
+Run `source(system.file("examples", "cdh.R", package="didsuiteR"))` for a
+standalone example with native and jackknife standard errors and p-values.
+
 `effects = 2` includes the adoption period and the following period; the
 default is one effect. The scalar is CDH's average total effect, weighted by
 treated group-period sample mass. Not-yet-treated controls are the default;

@@ -22,7 +22,8 @@ export_results(x, path, format = c("csv", "json"))
 \arguments{
 \item{data}{Input data frame with complete required variables.}
 \item{outcome, time, cluster}{Column names for outcome, time and inference cluster.}
-\item{estimators}{Family names or all.}
+\item{estimators}{Family names or all. cdh selects the built-in CDH dynamic estimator;
+dch is an alias. Output uses cdh, and all includes it once.}
 \item{gvar, treatment}{Cohort or absorbing binary treatment column; zero cohort means never.}
 \item{assignment_unit, unit}{Assignment cluster and optional panel unit columns.}
 \item{covariates, weights}{Numeric covariate names and optional positive weight column.}
@@ -34,7 +35,7 @@ export_results(x, path, format = c("csv", "json"))
 \item{target_mode, sample_mode}{Native or explicitly unsupported alternatives; see README.}
 \item{event_window}{Two endpoints; supported natively for Stacked, LP-DiD, and the CDH post window starting at zero.}
 \item{control_group}{Native by default. Unsupported alternate rules fail.}
-\item{estimator_options}{Named per-estimator lists; window and control overrides do not leak. For cdh, effects is a positive horizon count (default 1), control_group is not_yet or never, and jackknife_support is changing or fixed.}
+\item{estimator_options}{Named per-estimator lists; window and control overrides do not leak. For cdh (or the alias dch), effects is a positive horizon count (default 1), control_group is not_yet or never, and jackknife_support is changing or fixed. Supplying both alias names is a duplicate and fails.}
 \item{adapters}{Optional named explicit adapter functions, primarily for contract tests.}
 \item{observed, units}{Observed cohort labels and unique unit labels.}
 \item{x}{Harness result.}

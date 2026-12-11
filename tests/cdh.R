@@ -42,3 +42,25 @@ for(setting in 0:3) {
  }
 }
 cat("CDH: shared-assignment, never-control, and weighted oracle checks passed\n")
+
+# Both spellings route options, complete jackknife, and RI to the same estimator.
+ref <- reference[reference$setting==1,]
+for(selection in c("cdh","dch")) for(option_key in c("cdh","dch")) {
+  options <- setNames(list(list(effects=3)),option_key)
+  f <- did_suite(d,"y","time","state",gvar="g",estimators=selection,
+      covariates=c("x1","x2"),inference="full",assignments=a,estimator_options=options)
+  stopifnot(f$summary$estimator=="cdh",f$summary$status=="PASS",identical(names(f$details),"cdh"),
+    max(abs(unlist(f$summary[fields])-unlist(ref[fields])))<2e-11,
+    length(f$details$cdh$methods$jackknife$value$deletions)==8,
+    identical(names(options),option_key))
+}
+fails <- function(expr) stopifnot(inherits(tryCatch({force(expr); NULL}, error=identity),"error"))
+fails(did_suite(d,"y","time","state",gvar="g",estimators=c("cdh","dch")))
+fails(did_suite(d,"y","time","state",gvar="g",estimators="dch",
+    estimator_options=list(cdh=list(),dch=list())))
+fails(did_suite(d,"y","time","state",gvar="g",estimators="dch_unknown"))
+f <- did_suite(d,"y","time","state",gvar="g",estimators="all",inference="point",
+    covariates=c("x1","x2"),estimator_options=list(dch=list(effects=3)))
+row <- f$summary[f$summary$estimator=="cdh",]
+stopifnot(nrow(f$summary)==10,nrow(row)==1,row$status=="PASS",abs(row$estimate-ref$estimate)<2e-11)
+cat("CDH: dch alias, option routing, all-selection, and duplicate rejection passed\n")

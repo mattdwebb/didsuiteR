@@ -92,6 +92,11 @@
       runtime_setup=0,runtime_point=0,runtime_native=0,runtime_jk=0,runtime_ri=0,
       runtime_total=0,status="UNSUPPORTED",failure_reason=""))
 }
+.estimator_names <- function(x) {
+  x[x=="dch"] <- "cdh"
+  x
+}
+
 did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treatment=NULL,
                       assignment_unit=cluster,unit=NULL,covariates=character(),weights=NULL,
                       data_mode="auto",inference="standard",assignments=NULL,reps=999L,seed=0L,
@@ -103,12 +108,15 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
   sample_mode <- match.arg(sample_mode,c("native","common"))
   .require(length(null)==1 && is.finite(null),"Finite scalar null required")
   .require(is.list(estimator_options) && is.list(adapters),"Options and adapters must be lists")
+  names(estimator_options) <- .estimator_names(names(estimator_options))
+  names(adapters) <- .estimator_names(names(adapters))
   for (config in list(estimator_options,adapters)) .require(!length(config) ||
     (!is.null(names(config)) && all(nzchar(names(config))) && !anyDuplicated(names(config))),
     "Estimator options and adapters must have unique names")
   methods <- .methods(inference)
   catalog <- discover_estimators()
   if (identical(estimators,"all")) estimators <- catalog$estimator
+  estimators <- .estimator_names(estimators)
   .require(length(estimators)>0 && !anyDuplicated(estimators) &&
              all(estimators %in% catalog$estimator),"Unknown or duplicate estimator selection")
   .require(all(names(estimator_options) %in% estimators) && all(names(adapters) %in% estimators),
