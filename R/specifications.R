@@ -17,6 +17,8 @@
     id <- .estimator_names(s$estimator)
     .require(id %in% .catalog()$estimator,"Unknown specification estimator")
     args <- base; args$estimators <- id
+    if(!is.null(base$ri_checkpoint)) args$ri_checkpoint <- file.path(base$ri_checkpoint,
+      paste0("spec-",digest::digest(charToRaw(name),algo="sha256",serialize=FALSE)))
     if (!is.null(s$covariates)) args$covariates <- s$covariates
     if (!is.null(s$weights)) args$weights <- s$weights
     options <- if (is.null(s$options)) base$estimator_options[[id]] else s$options

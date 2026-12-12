@@ -30,13 +30,9 @@ dependencies unless estimator backends are separately installed.
 
 ## Cross-language summary status (P-5)
 
-Python and R summarize unavailable requested inference differently. Python uses
-`PASS` when the point estimate and supported requested calculations succeed;
-unsupported native inference is recorded as `UNSUPPORTED` in each method's
-details and as N/A in the summary. R uses `PARTIAL` if any requested method is
+Python, R, and Stata report `PARTIAL` if any requested inference procedure is
 unavailable, including native inference for the UN-DID and DID-INT aggregates.
-The available estimates and standard errors agree; the label difference does
-not indicate an additional R estimation failure. Compare method-level statuses
-and values, not just the row label. If only supported methods are requested,
-both languages report `PASS`. Neither language supplies an invented native SE
-or discards failed required jackknife deletions to obtain a passing row.
+Each unavailable method remains `UNSUPPORTED` in its details and N/A in the
+summary. If only supported methods are requested and all succeed, the summary
+is `PASS`. No native standard error is invented and no failed required deletion
+is discarded to obtain a passing row.

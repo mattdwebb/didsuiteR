@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Reuse immutable sample preparation for exact assignment and cluster-deletion
+  evaluations; retain assignment-specific support, weights, and nuisance updates.
+- Add prepared-input regressions against fresh estimation, including every
+  deletion and numerical or sparse-support edge cases. See PERFORMANCE.md.
+- Add deterministic RI workers, progress, and exact-identity checkpoint/restart.
+
+
+## Unreleased
+
 - Reuse immutable CDH state-period summaries across reference assignments and
   cluster deletions. Recompute treatment-dependent nuisance regressions,
   eligible controls, support, and weights for each estimate. Internal point-only

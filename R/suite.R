@@ -27,6 +27,7 @@
     pp <- p; pp$data <- p$data[as.character(p$data[[p$cluster]])!=ids[i],,drop=FALSE]
     pp$cluster_deletion <- TRUE
     pp$.inference_internal <- TRUE
+    pp$.deleted_clusters <- ids[i]
     if(!is.null(p$.cdh_owner)) pp$.active_cdh_ids <- ids[-i]
     cohort_changed <- !setequal(unique(pp$data$.didsuite_g),unique(p$data$.didsuite_g))
     support_changed[i] <- cohort_changed
@@ -132,10 +133,19 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
                       data_mode="auto",inference="standard",assignments=NULL,reps=999L,seed=0L,
                       exact=FALSE,null=0,target_mode="native",sample_mode="native",
                       event_window=NULL,control_group="native",estimator_options=list(),
-                      adapters=list(),specifications=NULL,level=.95,event_study=FALSE) {
+                      adapters=list(),specifications=NULL,level=.95,event_study=FALSE,
+                      ri_workers=1L,ri_checkpoint=NULL,ri_resume=TRUE,ri_progress=FALSE) {
+  .require(is.numeric(ri_workers) && length(ri_workers)==1L && is.finite(ri_workers) &&
+    ri_workers>=1 && ri_workers<=25L && ri_workers==floor(ri_workers),"ri_workers must be an integer from 1 to 25")
+  .require(is.null(ri_checkpoint) || (is.character(ri_checkpoint) && length(ri_checkpoint)==1L &&
+    !is.na(ri_checkpoint) && nzchar(ri_checkpoint)),"ri_checkpoint must be a directory path or NULL")
+  for(flag in list(ri_resume,ri_progress)) .require(is.logical(flag) && length(flag)==1L && !is.na(flag),
+    "ri_resume and ri_progress must be TRUE or FALSE")
+  .require(!length(adapters) || (ri_workers==1L && is.null(ri_checkpoint) && !ri_progress),
+    "Custom adapters use serial RI without checkpointing or progress callbacks","UNSUPPORTED")
   .require(is.numeric(level) && length(level)==1L && is.finite(level) && level>0 && level<1,
     "level must be a confidence probability strictly between zero and one")
-  if (!is.null(specifications)) return(.run_specifications(as.list(environment())))
+  if (!is.null(specifications)) return(.run_specifications(as.list(environment())[names(formals(did_suite))]))
   start <- proc.time()[[3L]]
   target_mode <- match.arg(target_mode,c("native","harmonized"))
   sample_mode <- match.arg(sample_mode,c("native","common"))
@@ -164,6 +174,7 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
   if (!length(ri_methods) && !is.null(assignments)) .abort("Assignments supplied without an RI method")
   rows <- list(); details <- list(); event_rows <- list()
   prepared <- p
+  prepared$.shared_linear <- new.env(parent=emptyenv())
   for (id in estimators) {
     p <- prepared
     options <- estimator_options[[id]]; if (is.null(options)) options <- list()
@@ -180,6 +191,9 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
     .require(is.function(adapter),"Adapter must be a function")
     if(id=="cdh" && !id %in% names(adapters)) {
       bound <- .bind_cdh(p); p <- bound$prepared; adapter <- bound$adapter
+    } else if(!id %in% names(adapters)) {
+      bound <- .bind_prepared_backend(id,p)
+      if(!is.null(bound)){p <- bound$prepared;adapter <- bound$adapter}
     }
     point <- .timed(adapter(p,options,FALSE))
     row$runtime_point <- point$elapsed
@@ -213,8 +227,10 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
         event_rows[[id]] <- cbind(estimator=id,f$event_study)
       }
       paired <- NULL
-      if(length(ri_methods)==2L && !id %in% names(adapters) && null==0 && draws$status=="PASS") {
-        paired <- .ri_pair(adapter,p,options,draws$value,f)
+      if(length(ri_methods) && !id %in% names(adapters) && null==0 && draws$status=="PASS") {
+        jobs <- if(ri_workers>1L || !is.null(ri_checkpoint) || ri_progress)
+          .ri_job_context(p,id,options,draws$value,ri_methods,null,ri_workers,ri_checkpoint,ri_resume,ri_progress) else NULL
+        paired <- .ri_pair(adapter,p,options,draws$value,f,ri_methods,jobs)
       }
       for (method in methods) {
         result <- if(!is.null(paired) && method %in% ri_methods) paired[[method]] else .timed({

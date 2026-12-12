@@ -16,7 +16,8 @@ did_suite(data, outcome, time, cluster, estimators = "all",
   inference = "standard", assignments = NULL, reps = 999L, seed = 0L,
   exact = FALSE, null = 0, target_mode = "native", sample_mode = "native",
   event_window = NULL, control_group = "native", estimator_options = list(),
-  adapters = list(), specifications = NULL, level = 0.95, event_study = FALSE)
+  adapters = list(), specifications = NULL, level = 0.95, event_study = FALSE,
+  ri_workers = 1L, ri_checkpoint = NULL, ri_resume = TRUE, ri_progress = FALSE)
 discover_estimators()
 assignment_set(observed, units = names(observed), reps = 999L, seed = 0L,
   exact = FALSE, supplied = NULL)
@@ -53,6 +54,10 @@ named list of matrices to provide assignments to different estimator families.}
 backend's reference degrees of freedom; jackknife intervals use t(G-1).}
 \item{event_study}{If true, obtain genuine dynamic output and every cluster
 deletion for CDH, stacked DiD, or LP-DiD. Other adapters report unsupported.}
+\item{ri_workers}{Worker count from 1 to 25 for deterministic built-in RI, default one. Each worker uses one BLAS/OpenMP thread. Larger requests are rejected.}
+\item{ri_checkpoint}{Optional directory for atomic completed RI blocks. Exact sample, assignment, configuration, and software identity are required on resume.}
+\item{ri_resume}{Resume the latest matching generation; FALSE starts a new preserved generation.}
+\item{ri_progress}{Print completed and resumed assignment counts.}
 \item{observed, units}{Observed cohort labels and unique unit labels.}
 \item{x}{Harness result.}
 \item{path, format}{Explicit output path and CSV, JSON, LaTeX or Markdown format.
