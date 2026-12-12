@@ -63,6 +63,9 @@
     if("event_window" %in% names(op)) {pp$event_window <- op$event_window;op$event_window <- NULL}
     if("control_group" %in% names(op)) {pp$control_group <- op$control_group;op$control_group <- NULL}
     adapter <- if(id %in% names(adapters)) adapters[[id]] else .adapter(id)
+    if(id=="cdh" && !id %in% names(adapters)) {
+      bound <- .bind_cdh(pp); pp <- bound$prepared; adapter <- bound$adapter
+    }
     full <- .attempt(.event_evaluate(id,pp,op,adapter,TRUE))
     if(full$status!="PASS") {
       status[[id]] <- data.frame(model=id,estimator=id,status=full$status,reason=full$reason);next
@@ -73,6 +76,8 @@
     for(i in seq_along(ids)) {
       reduced <- pp; reduced$data <- pp$data[as.character(pp$data[[pp$cluster]])!=ids[i],,drop=FALSE]
       reduced$cluster_deletion <- TRUE
+      reduced$.inference_internal <- TRUE
+      if(!is.null(pp$.cdh_owner)) reduced$.active_cdh_ids <- ids[-i]
       d <- .attempt(.event_evaluate(id,reduced,op,adapter,FALSE))
       if(d$status=="PASS") del[i,] <- d$value$estimate[match(ev$event_time,d$value$event_time)]
     }

@@ -9,6 +9,7 @@
 ^CITATION\.cff$
 
 ^CDH\.md$
+^PERFORMANCE\.md$
 ^tools$
 ^upstream-pinned$
 ^latest-upstream\.json$
