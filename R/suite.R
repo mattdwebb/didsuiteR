@@ -14,7 +14,7 @@
   list(se=f$native_se,stat=stat,df=df,p=2*stats::pt(-abs(stat),df),
        method=f$native_method,raw=f)
 }
-.jack <- function(adapter,p,options,observed,null) {
+.jack <- function(adapter,p,options,observed,null,deletion=NULL) {
   ids <- .ids(p$data[[p$cluster]]); G <- length(ids)
   .require(G>=2L,"Jackknife requires at least two inference clusters","IDENTIFICATION_FAILURE")
   values <- setNames(rep(NA_real_,G),ids)
@@ -26,6 +26,8 @@
   for (i in seq_along(ids)) {
     pp <- p; pp$data <- p$data[as.character(p$data[[p$cluster]])!=ids[i],,drop=FALSE]
     pp$cluster_deletion <- TRUE
+    pp$.inference_internal <- TRUE
+    if(!is.null(p$.cdh_owner)) pp$.active_cdh_ids <- ids[-i]
     cohort_changed <- !setequal(unique(pp$data$.didsuite_g),unique(p$data$.didsuite_g))
     support_changed[i] <- cohort_changed
     before_keys <- .support_keys(observed$support)
@@ -33,7 +35,7 @@
     refit <- .attempt({
       if (policy=="fixed") .require(!cohort_changed,
         paste("Deletion removes required cohort:",ids[i]),"IDENTIFICATION_FAILURE")
-      f <- adapter(pp,options,FALSE)
+      f <- if(is.null(deletion)) adapter(pp,options,FALSE) else deletion(ids[i],pp)
       after_keys <- .support_keys(f$support)
       support_details[[i]] <- data.frame(cluster=ids[i],cohorts_removed=paste(sort(removed_cohorts),collapse=","),
         n_full_terms=if(is.null(before_keys))NA_integer_ else length(before_keys),
@@ -78,6 +80,7 @@
 }
 .ri <- function(method,adapter,p,options,draws,observed) {
   statistic <- function(pp) {
+    pp$.inference_internal <- TRUE
     f <- adapter(pp,options,FALSE)
     if (identical(observed$jackknife_support,"fixed") && !is.null(observed$support)) .require(identical(f$support,observed$support),
       "Assignment changes estimand support","IDENTIFICATION_FAILURE")
@@ -175,6 +178,9 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
     row$estimator_version <- catalog$version[match(id,catalog$estimator)]
     adapter <- if (id %in% names(adapters)) adapters[[id]] else .adapter(id)
     .require(is.function(adapter),"Adapter must be a function")
+    if(id=="cdh" && !id %in% names(adapters)) {
+      bound <- .bind_cdh(p); p <- bound$prepared; adapter <- bound$adapter
+    }
     point <- .timed(adapter(p,options,FALSE))
     row$runtime_point <- point$elapsed
     detail <- list(point=point,methods=list())
@@ -206,10 +212,15 @@ did_suite <- function(data,outcome,time,cluster,estimators="all",gvar=NULL,treat
       if (!is.null(f$event_study) && nrow(f$event_study)>0) {
         event_rows[[id]] <- cbind(estimator=id,f$event_study)
       }
+      paired <- NULL
+      if(length(ri_methods)==2L && !id %in% names(adapters) && null==0 && draws$status=="PASS") {
+        paired <- .ri_pair(adapter,p,options,draws$value,f)
+      }
       for (method in methods) {
-        result <- .timed({
+        result <- if(!is.null(paired) && method %in% ri_methods) paired[[method]] else .timed({
           if (method=="native") .native(adapter,p,options,null)
-          else if (method=="jackknife") .jack(adapter,p,options,f,null)
+          else if (method=="jackknife") .jack(adapter,p,options,f,null,
+            deletion=if(!id %in% names(adapters)) .prepared_deletions(id,p,options,f,adapter) else NULL)
           else {
             .require(null==0,"RI currently supports zero sharp null only","UNSUPPORTED")
             .require(draws$status=="PASS",draws$reason,draws$status)

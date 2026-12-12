@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Reuse immutable CDH state-period summaries across reference assignments and
+  cluster deletions. Recompute treatment-dependent nuisance regressions,
+  eligible controls, support, and weights for each estimate. Internal point-only
+  evaluations omit analytic variance work; public point and event output retain it.
+- Evaluate coefficient and native-studentized RI together for built-in adapters,
+  retaining coefficient RI when native inference is unavailable or fails.
+- Use audited exact prepared deletion paths for supported linear backends and
+  CSDID RA/DR cohort-weighted estimates with never-treated controls. Retain all
+  deletion estimates, changed-support diagnostics, and explicit failures.
+- Add parity regressions covering weighting, singleton cohorts, conditioning,
+  nonzero-null handling, events, and native-only failures. See [PERFORMANCE.md](PERFORMANCE.md).
+
 ## 0.2.0
 
 - Add CDH (`cdh`, alias `dch`) for binary absorbing treatment, including native
