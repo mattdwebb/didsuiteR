@@ -30,7 +30,7 @@
       "repository": "mattdwebb/fastcsdid",
       "package": "fastrcsdid",
       "version": "1.0.1",
-      "commit": "dc267f2fd59cc7719ea72b2bff1b67897f509c1f",
+      "commit": "78312e22c7e13a99d7cee7d7d0f4f0668667d88b",
       "subdirectory": "R",
       "sibling_directory": "fastcsdid/R",
       "tag_status": "Unreleased source after immutable v1.0.1; release tag is unchanged"
@@ -57,7 +57,7 @@
       "repository": "mattdwebb/fastlpdidR",
       "package": "fastlpdidR",
       "version": "0.1.0",
-      "commit": "ab56388bc520c7cdaac19d364e2818bdc7c8cc4b"
+      "commit": "d92fe8d2e4c9d6acb37d6a7e27242a2ccfc1ec35"
     }
   ],
   "built_in_estimators": [

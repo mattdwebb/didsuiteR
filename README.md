@@ -168,7 +168,7 @@ Current candidate checks: [release validation](RELEASE_VALIDATION.md).
 ### CSDID dependency
 
 Install the canonical public CSDID package with
-`remotes::install_github("mattdwebb/fastcsdid", ref = "dc267f2fd59cc7719ea72b2bff1b67897f509c1f", subdir = "R")`.
+`remotes::install_github("mattdwebb/fastcsdid", ref = "78312e22c7e13a99d7cee7d7d0f4f0668667d88b", subdir = "R")`.
 This reviewed source commit adds the optional point-only moment API after the
 immutable v1.0.1 release. It is not a new tagged release; older backends retain
 the transparent fallback paths.
