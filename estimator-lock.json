@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "Pinned public repository commits; canonical Fast CSDID v1.0.1; CDH built into the suite",
+  "status": "Pinned reviewed source commits; prepared inference updates after immutable Fast CSDID v1.0.1; CDH built into the suite",
   "estimators": [
     {
       "repository": "mattdwebb/fasttwfeR",
@@ -30,35 +30,34 @@
       "repository": "mattdwebb/fastcsdid",
       "package": "fastrcsdid",
       "version": "1.0.1",
-      "commit": "bf4a7ada2e3e0dabaa693a050ab3f6df32416904",
+      "commit": "dc267f2fd59cc7719ea72b2bff1b67897f509c1f",
       "subdirectory": "R",
       "sibling_directory": "fastcsdid/R",
-      "tag": "v1.0.1",
-      "tag_status": "published; annotated v1.0.1 resolves to the pinned commit; immutable"
+      "tag_status": "Unreleased source after immutable v1.0.1; release tag is unchanged"
     },
     {
       "repository": "mattdwebb/suiteundidR",
       "package": "suiteundidR",
       "version": "0.1.0",
-      "commit": "3282b5f338e83d8caeeca501638af2648af38db2"
+      "commit": "c7ef465b2717167b072a19607aa25f196f94c513"
     },
     {
       "repository": "mattdwebb/suitedidintR",
       "package": "suitedidintR",
       "version": "0.1.0",
-      "commit": "ab15e2855976adf52afc4cfc0f6d77b67d0c3f6a"
+      "commit": "1bb4e6689c173cc35ffc763eff822bd13b0df2f3"
     },
     {
       "repository": "mattdwebb/faststackedR",
       "package": "faststackedR",
       "version": "0.1.0",
-      "commit": "29ef8dd38f6be1dcef546d2d174c78b5cd1da7e6"
+      "commit": "5c755beb69b1ace1887564a9697f6dc59addf4fb"
     },
     {
       "repository": "mattdwebb/fastlpdidR",
       "package": "fastlpdidR",
       "version": "0.1.0",
-      "commit": "56e83a78dd9bf1e08a8063272b5289552f947a1e"
+      "commit": "ab56388bc520c7cdaac19d364e2818bdc7c8cc4b"
     }
   ],
   "built_in_estimators": [

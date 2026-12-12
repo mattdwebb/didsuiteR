@@ -7,13 +7,9 @@
   pkg <- .catalog()$package[match(id,.catalog()$estimator)]
   if(!requireNamespace(pkg,quietly=TRUE) ||
      as.character(utils::packageVersion(pkg))!="0.1.0") return(NULL)
-  ns <- asNamespace(pkg)
-  if(!exists(".prepare",envir=ns,inherits=FALSE) ||
-     !exists(".fit",envir=ns,inherits=FALSE)) return(NULL)
-  prepare <- get(".prepare",envir=ns); estimate <- get(".fit",envir=ns)
-  if(!identical(names(formals(estimate)),c("p","a","omit","native"))) return(NULL)
-  frozen <- prepare(p$data,p$outcome,p$time,p$cluster,NULL,".didsuite_g",
-    p$covariates,p$weights,p$unit,p$mode)
+  compiled <- .linear_inputs(id,p)
+  if(is.null(compiled))return(NULL)
+  frozen <- compiled$data;estimate <- compiled$evaluate
   function(cluster,deleted) {
     omitted <- match(cluster,as.character(frozen$ids))
     .require(!is.na(omitted),"Unknown prepared deletion","INVALID_INPUT")

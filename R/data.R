@@ -64,7 +64,7 @@
        unit=unit,covariates=covariates,weights=weights,mode=mode,ids=ids,cohorts=cohorts)
 }
 .reassign <- function(p, a) {
-  if(is.null(p$.cdh_owner)) {
+  if(is.null(p$.cdh_owner) && is.null(p$.prepared_owner)) {
     p$data$.didsuite_g <- a[match(as.character(p$data[[p$assignment_unit]]),p$ids)]
     p$data$.didsuite_d <- as.integer(p$data$.didsuite_g>0 & p$data[[p$time]]>=p$data$.didsuite_g)
   }

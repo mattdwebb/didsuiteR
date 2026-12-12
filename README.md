@@ -168,7 +168,10 @@ Current candidate checks: [release validation](RELEASE_VALIDATION.md).
 ### CSDID dependency
 
 Install the canonical public CSDID package with
-`remotes::install_github("mattdwebb/fastcsdid", ref = "v1.0.1", subdir = "R")`.
+`remotes::install_github("mattdwebb/fastcsdid", ref = "dc267f2fd59cc7719ea72b2bff1b67897f509c1f", subdir = "R")`.
+This reviewed source commit adds the optional point-only moment API after the
+immutable v1.0.1 release. It is not a new tagged release; older backends retain
+the transparent fallback paths.
 The separate research repository named `fastrcsdid` is not a suite dependency.
 
 
@@ -260,3 +263,23 @@ event status; scalar estimates are never relabeled as dynamic effects.
 See [release notes](RELEASE_NOTES.md) for the DID-INT common-adoption numerical
 change and [upstream checks](docs/UPSTREAM_COMPATIBILITY.md) for the pinned
 blocking numerical gate and nonblocking latest-CDH numerical/source-drift monitor.
+
+### Longer randomization runs
+
+Built-in estimators can share prepared data and evaluate predetermined RI
+assignments on local workers. Serial execution remains the default.
+
+```r
+randomized <- did_suite(school_data, "test_score", "year", "school",
+  gvar = "first_treat", estimators = "cdh",
+  inference = c("ri_beta", "ri_t_native"), reps = 999, seed = 42,
+  estimator_options = list(cdh = list(effects = 2)),
+  ri_workers = 2, ri_checkpoint = "ri-checkpoints", ri_progress = TRUE)
+```
+
+Repeat the call to resume completed assignments. The sample, assignments,
+options, and installed estimator code must match exactly; changing the worker
+count is allowed. `ri_resume = FALSE` starts a new generation while preserving
+the old one. Failed draws remain in the record and invalidate the affected
+RI p-value. See [performance and restart details](PERFORMANCE.md), including
+numerical fallbacks and recovery from an interrupted checkpoint writer.

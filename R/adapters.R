@@ -29,7 +29,7 @@ discover_estimators <- function() {
     .require(requireNamespace(row$package,quietly=TRUE) &&
       row$entrypoint %in% getNamespaceExports(row$package),
       paste("Install",row$package,"with",row$entrypoint), "UNSUPPORTED")
-    fun <- getExportedValue(row$package,row$entrypoint)
+    fun <- if(is.null(p$.backend_fun))getExportedValue(row$package,row$entrypoint)else p$.backend_fun
     .require(identical(p$cluster,p$assignment_unit),
       "This adapter requires assignment_unit == cluster", "UNSUPPORTED")
     .require((p$target_mode=="native" || id=="stacked") && p$sample_mode=="native",
@@ -74,9 +74,13 @@ discover_estimators <- function() {
           if (!any(use)) return(c(estimate=NA_real_,se=NA_real_))
           counts <- mass[,use,drop=FALSE]; weights <- colSums(counts)/sum(counts)
           theta <- sum(weights*att[use])
-          score <- as.vector(fit$influence$cluster_att[,use,drop=FALSE] %*% weights)/m$N +
-            as.vector(counts %*% (att[use]-theta))/sum(counts)
-          c(estimate=unname(theta),se=sqrt(sum(score^2)))
+          se <- NA_real_
+          if(!is.null(fit$influence)) {
+            score <- as.vector(fit$influence$cluster_att[,use,drop=FALSE] %*% weights)/m$N +
+              as.vector(counts %*% (att[use]-theta))/sum(counts)
+            se <- sqrt(sum(score^2))
+          }
+          c(estimate=unname(theta),se=se)
         }
         totals <- aggregate_cells(rep(TRUE,length(att)))
         b <- unname(totals["estimate"]); se <- unname(totals["se"])
@@ -85,7 +89,7 @@ discover_estimators <- function() {
           unname(aggregate_cells(map$event==e)["estimate"]),numeric(1)))
       } else {
         b <- unname(fit$aggregation$estimates["simple"])
-        se <- sqrt(fit$vcov$analytical["simple","simple"])
+        se <- if(is.null(fit$vcov$analytical))NA_real_ else sqrt(fit$vcov$analytical["simple","simple"])
         ev <- fit$aggregation$estimates[grepl("^event:",names(fit$aggregation$estimates))]
         events <- data.frame(event_time=as.numeric(sub("^event:","",names(ev))),estimate=unname(ev))
       }

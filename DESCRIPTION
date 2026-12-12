@@ -11,7 +11,7 @@ Description: Runs independently installed R difference-in-differences estimators
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports: stats, utils, digest, jsonlite, graphics, grDevices
+Imports: stats, utils, digest, jsonlite, graphics, grDevices, parallel
 Suggests: fastrcsdid, fasttwfeR, fastdid2sR, fastbjsR, fastflexR,
     faststackedR, fastlpdidR, suiteundidR, suitedidintR
 

@@ -1,9 +1,8 @@
 # Built-in adapters share point estimates between native and point requests.
 # Evaluate both reference statistics together, retaining separate failures.
 # User-supplied adapters keep the independent reference path in .ri.
-.ri_pair <- function(adapter,p,options,draws,observed) {
+.ri_pair <- function(adapter,p,options,draws,observed,methods=c("ri_beta","ri_t_native"),jobs=NULL) {
   start <- proc.time()[[3L]]
-  methods <- c("ri_beta","ri_t_native")
   pair <- function(pp,native=TRUE) {
     pp$.inference_internal <- TRUE
     n <- if(native) .attempt(adapter(pp,options,TRUE)) else NULL
@@ -27,12 +26,14 @@
     })
     list(ri_beta=coefficient,ri_t_native=studentized)
   }
-  obs <- pair(p)
+  obs <- pair(p,native="ri_t_native" %in% methods)[methods]
   active <- vapply(obs,function(x)x$status=="PASS",logical(1))
   values <- setNames(lapply(methods,function(x)rep(NA_real_,nrow(draws$matrix))),methods)
   failures <- setNames(lapply(methods,function(x)rep("",nrow(draws$matrix))),methods)
+  evaluated <- if(any(active)) .ri_jobs(function(i)
+    pair(.reassign(p,draws$matrix[i,]),native=isTRUE(active["ri_t_native"])),nrow(draws$matrix),jobs) else list()
   if(any(active)) for(i in seq_len(nrow(draws$matrix))) {
-    got <- pair(.reassign(p,draws$matrix[i,]),native=active[["ri_t_native"]])
+    got <- evaluated[[i]]
     for(m in methods[active]) {
       if(got[[m]]$status=="PASS") values[[m]][i] <- got[[m]]$value else
         failures[[m]][i] <- got[[m]]$reason
@@ -49,7 +50,7 @@
     out[[m]] <- list(status="PASS",value=value,reason="")
   }
   # Shared work is charged once to coefficient RI; the total remains measured.
-  out$ri_beta$elapsed <- unname(proc.time()[[3L]]-start)
-  out$ri_t_native$elapsed <- 0
+  for(m in methods) out[[m]]$elapsed <- 0
+  out[[methods[1L]]]$elapsed <- unname(proc.time()[[3L]]-start)
   out
 }
